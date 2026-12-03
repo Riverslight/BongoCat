@@ -132,7 +132,20 @@ impl RuntimeRenderer {
             }
             None => Duration::ZERO,
         };
-        apply_model_input(&mut active.model, input, self.model_settings)?;
+        let gaze = self.screen_gaze.and_then(|gaze| {
+            gaze.normalized(
+                active.canvas,
+                active.gaze_origin,
+                self.model_settings.mirror,
+            )
+        });
+        apply_model_input(
+            &mut active.model,
+            input,
+            self.model_settings,
+            gaze,
+            active.gaze_origin.is_some(),
+        )?;
         apply_automatic_effects(&mut active.model, now)?;
         active.model.apply_physics(physics_delta).map_err(|error| {
             map_live2d_error(error, RuntimeRenderErrorCode::ModelEvaluationFailed)

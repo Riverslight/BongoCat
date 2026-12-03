@@ -49,13 +49,32 @@ pub(crate) fn appkit_pointer_position(
     pointer: CursorPosition,
     mtm: MainThreadMarker,
 ) -> Option<CursorPosition> {
-    let primary_height = NSScreen::screens(mtm).iter().find_map(|screen| {
-        let frame = screen.frame();
-        (frame.origin.x == 0.0 && frame.origin.y == 0.0).then_some(frame.size.height)
-    })?;
     Some(CursorPosition {
         x: pointer.x,
-        y: primary_height - pointer.y,
+        y: primary_screen_height(mtm)? - pointer.y,
+    })
+}
+
+/// Convert the AppKit content rectangle to the CoreGraphics desktop space of
+/// cursor samples. Flip its top edge and keep dimensions in logical points.
+pub(crate) fn core_graphics_viewport(
+    content: NSRect,
+    mtm: MainThreadMarker,
+) -> Option<CursorViewport> {
+    Some(CursorViewport {
+        origin: CursorPosition {
+            x: content.origin.x,
+            y: primary_screen_height(mtm)? - (content.origin.y + content.size.height),
+        },
+        width: content.size.width,
+        height: content.size.height,
+    })
+}
+
+fn primary_screen_height(mtm: MainThreadMarker) -> Option<f64> {
+    NSScreen::screens(mtm).iter().find_map(|screen| {
+        let frame = screen.frame();
+        (frame.origin.x == 0.0 && frame.origin.y == 0.0).then_some(frame.size.height)
     })
 }
 

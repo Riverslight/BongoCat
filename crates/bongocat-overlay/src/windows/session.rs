@@ -6,6 +6,7 @@
 //! modules beside it.
 
 use super::*;
+use bongocat_input::{CursorPosition, CursorViewport};
 use bongocat_plugin_hud::{HudConsumer, HudViewport, HudViewportReporter};
 
 pub(crate) const RUNTIME_TIMEOUT: Duration = Duration::from_secs(2);
@@ -316,7 +317,7 @@ impl ProductOverlaySession {
                     diagnostics_producer.clone(),
                 )
             });
-        Ok(Self {
+        let session = Self {
             overlay,
             runtime_client,
             render_consumer,
@@ -342,7 +343,11 @@ impl ProductOverlaySession {
             idle: IdleHide::default(),
             placement: OverlayPlacementConstraint::default(),
             session_started: Instant::now(),
-        })
+        };
+        session
+            .runtime_client
+            .set_gaze_viewport(session.gaze_viewport());
+        Ok(session)
     }
 
     pub(crate) fn run_for(&mut self, duration: Duration) -> Result<(), OverlayError> {
@@ -365,6 +370,15 @@ impl ProductOverlaySession {
     }
 
     pub(crate) fn tick(&mut self) -> Result<OverlayTickOutcome, OverlayError> {
+        // Any placement correction, resize, or window replacement in this frame
+        // must be reflected in the viewport even if the pointer did not move.
+        let result = self.tick_overlay();
+        self.runtime_client
+            .set_gaze_viewport(result.as_ref().ok().and_then(|_| self.gaze_viewport()));
+        result
+    }
+
+    fn tick_overlay(&mut self) -> Result<OverlayTickOutcome, OverlayError> {
         let runtime_snapshot = self.runtime_client.snapshot();
         if runtime_snapshot.state == RuntimeState::Stopped {
             return Err(OverlayError::new(
@@ -643,6 +657,21 @@ impl ProductOverlaySession {
         self.overlay.window.bounds()
     }
 
+    fn gaze_viewport(&self) -> Option<CursorViewport> {
+        if self.input_stopped {
+            return None;
+        }
+        let bounds = self.window_bounds().ok()?;
+        Some(CursorViewport {
+            origin: CursorPosition {
+                x: f64::from(bounds.x),
+                y: f64::from(bounds.y),
+            },
+            width: f64::from(bounds.width),
+            height: f64::from(bounds.height),
+        })
+    }
+
     /// Apply `system.show_taskbar_icon` to the live model window.
     ///
     /// The applied value is recorded on the session as well as the window,
@@ -857,6 +886,7 @@ impl ProductOverlaySession {
             return Ok(());
         }
         self.input_stopped = true;
+        self.runtime_client.set_gaze_viewport(None);
         if let Some(service) = self.input_service.take() {
             self.input_diagnostics = Some(
                 service

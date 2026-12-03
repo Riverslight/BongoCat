@@ -22,6 +22,9 @@ impl RuntimeRenderer {
             next_transport_sequence: 0,
             active: None,
             pending: None,
+            gaze_sample: None,
+            gaze_smoother: Default::default(),
+            screen_gaze: None,
         }
     }
 }

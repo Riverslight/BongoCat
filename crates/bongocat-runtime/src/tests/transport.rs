@@ -35,6 +35,7 @@ fn full_queue_returns_the_original_typed_command() {
         gamepad_axis_producer: GamepadAxisProducer::with_capacity(DEFAULT_GAMEPAD_AXIS_CAPACITY),
         producer,
         snapshot: Arc::new(SnapshotCell {
+            gaze_viewport: Mutex::new(None),
             value: Mutex::new(RuntimeSnapshot::starting(
                 true,
                 false,
@@ -110,6 +111,7 @@ fn input_producer_overflow_is_observable_and_recovery_resets_state() {
     let client = RuntimeClient {
         producer: Arc::clone(&runtime_producer),
         snapshot: Arc::new(SnapshotCell {
+            gaze_viewport: Mutex::new(None),
             value: Mutex::new(RuntimeSnapshot::starting(
                 true,
                 false,

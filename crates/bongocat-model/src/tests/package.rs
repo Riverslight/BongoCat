@@ -162,6 +162,38 @@ fn preset_sidecars_pass_product_contract_validation() {
 }
 
 #[test]
+fn prepares_optional_gaze_origin_in_canvas_thousandths() {
+    let package = tempdir().expect("package");
+    let entry = package.path().join("cat.model3.json");
+    fs::write(package.path().join("model.moc3"), b"moc").expect("write moc");
+    let id = ModelId::parse("gaze").expect("model id");
+    let invalid = Err(ModelDiagnostic::ModelJsonInvalid);
+    for (metadata, expected) in [
+        ("", Ok(None)),
+        (r#", "BongoCatGazeOrigin": [0, 1000]"#, Ok(Some([0, 1000]))),
+        (r#", "BongoCatGazeOrigin": [1001, 500]"#, invalid),
+        (r#", "BongoCatGazeOrigin": [500, 1001]"#, invalid),
+        (r#", "BongoCatGazeOrigin": [-1, 500]"#, invalid),
+        (r#", "BongoCatGazeOrigin": [0.5, 500]"#, invalid),
+        (r#", "BongoCatGazeOrigin": [500]"#, invalid),
+        (r#", "BongoCatGazeOrigin": [500, 500, 500]"#, invalid),
+        (r#", "BongoCatGazeOrigin": null"#, invalid),
+    ] {
+        fs::write(
+            &entry,
+            format!(r#"{{"Version": 3, "FileReferences": {{"Moc": "model.moc3"}}{metadata}}}"#),
+        )
+        .expect("write model entry");
+        let result =
+            PreparedModel::prepare(id.clone(), package.path(), ModelPackageLimits::default());
+        let actual = result
+            .map(|prepared| prepared.index().gaze_origin)
+            .map_err(|error| error.code);
+        assert_eq!(actual, expected, "metadata {metadata}");
+    }
+}
+
+#[test]
 fn package_byte_and_file_limits_fail_before_unbounded_loading() {
     let package = tempdir().expect("package");
     let model = r#"{"Version":3,"FileReferences":{"Moc":"model.moc3","Textures":[]}}"#;

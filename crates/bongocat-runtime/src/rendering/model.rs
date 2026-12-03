@@ -31,12 +31,20 @@ impl RuntimeRenderer {
         let mut model = Live2dModel::load(committed)
             .map_err(|error| map_live2d_error(error, RuntimeRenderErrorCode::ModelLoadFailed))?;
         let resources = model.render_resources();
-        apply_model_input(&mut model, input, self.model_settings)?;
+        let gaze_origin = committed.index().gaze_origin;
+        apply_model_input(
+            &mut model,
+            input,
+            self.model_settings,
+            None,
+            gaze_origin.is_some(),
+        )?;
         let mut snapshot = model.update_and_snapshot().map_err(|error| {
             map_live2d_error(error, RuntimeRenderErrorCode::ModelEvaluationFailed)
         })?;
         snapshot.active_keys = resolve_key_overlays(&resources, input.key_presses);
         snapshot.mirror_horizontal = self.model_settings.mirror;
+        let canvas = snapshot.canvas;
         let model_generation = self.next_model_generation;
         let token = ModelCommitToken {
             command_sequence,
@@ -57,6 +65,8 @@ impl RuntimeRenderer {
         self.next_transport_sequence = self.next_transport_sequence.wrapping_add(1);
         self.pending = Some(ActiveRenderModel {
             model,
+            canvas,
+            gaze_origin,
             resources,
             model_generation,
             next_frame_number: 1,

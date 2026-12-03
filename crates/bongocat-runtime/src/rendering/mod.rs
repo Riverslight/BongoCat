@@ -29,6 +29,7 @@ mod automatic;
 mod error;
 mod evaluate;
 mod expression;
+mod gaze;
 mod lifecycle;
 mod model;
 mod model_input;
@@ -39,6 +40,7 @@ mod tests;
 
 pub(crate) use automatic::*;
 pub(crate) use error::*;
+use gaze::ScreenGaze;
 pub(crate) use model_input::*;
 pub(crate) use state::*;
 

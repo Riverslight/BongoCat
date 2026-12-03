@@ -24,6 +24,7 @@ pub(crate) struct SnapshotCell {
     pub(crate) activity: crate::activity::ActivityPublisher,
     pub(crate) value: Mutex<RuntimeSnapshot>,
     pub(crate) changed: Condvar,
+    pub(crate) gaze_viewport: Mutex<Option<CursorViewport>>,
 }
 
 pub(crate) struct Producer {

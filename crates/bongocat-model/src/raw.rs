@@ -15,6 +15,25 @@ pub(crate) struct ModelDefinition {
     pub(crate) files: FileReferences,
     #[serde(rename = "Groups", default)]
     pub(crate) groups: Vec<RawModelGroup>,
+    #[serde(
+        rename = "BongoCatGazeOrigin",
+        default,
+        deserialize_with = "deserialize_gaze_origin"
+    )]
+    pub(crate) gaze_origin: Option<[u16; 2]>,
+}
+
+fn deserialize_gaze_origin<'de, D>(deserializer: D) -> Result<Option<[u16; 2]>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    let origin = <[u16; 2]>::deserialize(deserializer)?;
+    if origin.iter().any(|&coordinate| coordinate > 1000) {
+        return Err(<D::Error as serde::de::Error>::custom(
+            "BongoCatGazeOrigin coordinates must be in 0..=1000",
+        ));
+    }
+    Ok(Some(origin))
 }
 
 #[derive(Debug, Deserialize)]

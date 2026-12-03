@@ -21,6 +21,7 @@ fn render_error_codes_are_stable_and_unique() {
 #[test]
 fn renderer_health_transitions_degrade_once_and_recover() {
     let snapshot = SnapshotCell {
+        gaze_viewport: Mutex::new(None),
         value: Mutex::new(RuntimeSnapshot::starting(
             true,
             true,

@@ -19,6 +19,17 @@ pub(crate) fn evaluate_renderer(
     let Some(renderer) = renderer else {
         return;
     };
+    let viewport = *snapshot
+        .gaze_viewport
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let sample = snapshot
+        .value
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .cursor
+        .sample;
+    renderer.update_screen_gaze(viewport, sample, now);
     match renderer.evaluate(input, now) {
         Ok(RenderEvaluation {
             rendered: false, ..

@@ -366,6 +366,7 @@ pub(crate) fn inspect_model_package(
             expressions,
             motion_groups,
             groups,
+            gaze_origin: model.gaze_origin,
             physics,
             pose,
             user_data,

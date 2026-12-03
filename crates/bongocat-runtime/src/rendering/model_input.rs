@@ -6,6 +6,7 @@
 //! whatever happens to be at that index.
 
 use super::*;
+use crate::NormalizedCursorPosition;
 
 /// Whether a stick is in use: displaced from center, or its button held.
 ///
@@ -23,29 +24,40 @@ pub(crate) fn apply_model_input(
     model: &mut Live2dModel,
     input: ModelInputSnapshot,
     settings: ModelSettings,
+    screen_gaze: Option<NormalizedCursorPosition>,
+    calibrated_gaze: bool,
 ) -> Result<(), RuntimeRenderErrorCode> {
-    let (pointer_x, pointer_y, pointer_z) = if settings.ignore_pointer {
-        (0.0, 0.0, 0.0)
+    let horizontal_sign = if settings.mirror_pointer_tracking_horizontal {
+        -1.0
     } else {
-        // The two axes are corrected independently. X and Z share one sign
-        // because they are the same horizontal sweep seen from two directions;
-        // Y is its own axis, so a model that is wrong only up and down is fixed
-        // without also reversing the way it turns to follow the cursor.
-        let horizontal_sign = if settings.mirror_pointer_tracking_horizontal {
-            -1.0
-        } else {
-            1.0
-        };
-        let vertical_sign = if settings.mirror_pointer_tracking_vertical {
-            -1.0
-        } else {
-            1.0
-        };
-        (
-            input.pointer_x * horizontal_sign,
-            input.pointer_y * vertical_sign,
-            input.pointer_z * horizontal_sign,
-        )
+        1.0
+    };
+    let vertical_sign = if settings.mirror_pointer_tracking_vertical {
+        -1.0
+    } else {
+        1.0
+    };
+    let correct_pointer_axes = |pointer: NormalizedCursorPosition| NormalizedCursorPosition {
+        x: pointer.x * horizontal_sign,
+        y: pointer.y * vertical_sign,
+        z: pointer.z * horizontal_sign,
+    };
+    let pointer = if settings.ignore_pointer {
+        NormalizedCursorPosition::default()
+    } else {
+        correct_pointer_axes(NormalizedCursorPosition {
+            x: input.pointer_x,
+            y: input.pointer_y,
+            z: input.pointer_z,
+        })
+    };
+    let gaze = match (settings.ignore_pointer, calibrated_gaze, screen_gaze) {
+        (true, _, _) => NormalizedCursorPosition::default(),
+        // A calibrated model uses the desktop projection's axis convention.
+        // The legacy correction may still be needed by its mouse paw.
+        (false, true, gaze) => gaze.unwrap_or_default(),
+        (false, false, Some(gaze)) => correct_pointer_axes(gaze),
+        (false, false, None) => pointer,
     };
     // `CatParamStickShowLeftHand` / `CatParamStickShowRightHand` are what the
     // shipped `gamepad` preset and a converted BongoCatMver gamepad model read
@@ -81,13 +93,13 @@ pub(crate) fn apply_model_input(
                 .parameter_range(ProductParameter::StickShowRightHand)
                 .is_some());
     for (parameter, value) in [
-        (ProductParameter::MouseX, pointer_x),
-        (ProductParameter::MouseY, pointer_y),
-        (ProductParameter::AngleX, pointer_x),
-        (ProductParameter::AngleY, pointer_y),
-        (ProductParameter::AngleZ, pointer_z),
-        (ProductParameter::EyeBallX, pointer_x),
-        (ProductParameter::EyeBallY, pointer_y),
+        (ProductParameter::MouseX, pointer.x),
+        (ProductParameter::MouseY, pointer.y),
+        (ProductParameter::AngleX, gaze.x),
+        (ProductParameter::AngleY, gaze.y),
+        (ProductParameter::AngleZ, gaze.z),
+        (ProductParameter::EyeBallX, gaze.x),
+        (ProductParameter::EyeBallY, gaze.y),
         (ProductParameter::LeftHandDown, f32::from(left_hand_down)),
         (ProductParameter::RightHandDown, f32::from(right_hand_down)),
         (

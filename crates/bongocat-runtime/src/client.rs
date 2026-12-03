@@ -65,6 +65,16 @@ impl RuntimeClient {
         self.cursor_producer.clone()
     }
 
+    /// Publish the latest model client rectangle in the cursor's desktop coordinates.
+    /// Window movement coalesces independently of keyboard and button edges.
+    pub fn set_gaze_viewport(&self, viewport: Option<CursorViewport>) {
+        *self
+            .snapshot
+            .gaze_viewport
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = viewport;
+    }
+
     pub fn gamepad_axis_producer(&self) -> GamepadAxisProducer {
         self.gamepad_axis_producer.clone()
     }

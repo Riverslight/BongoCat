@@ -1,6 +1,73 @@
 //! The settings that decide what the model tracks.
 
 use super::*;
+use crate::{CursorPosition, CursorSample, CursorViewport, MonotonicMillis};
+
+#[test]
+fn calibrated_gaze_follows_the_real_cursor_even_with_both_mouse_axes_reversed() {
+    let (bootstrap, _consumer) = RuntimeRenderer::channel();
+    let mut renderer = RuntimeRenderer::start(bootstrap);
+    let token = renderer
+        .prepare(1, &preset_model("standard"), ModelInputSnapshot::default())
+        .expect("prepare model");
+    assert!(renderer.commit(token));
+    renderer.active.as_mut().unwrap().gaze_origin = Some([500, 500]);
+    renderer.set_model_settings(ModelSettings {
+        mirror_pointer_tracking_horizontal: true,
+        mirror_pointer_tracking_vertical: true,
+        ..Default::default()
+    });
+
+    let viewport = CursorViewport {
+        origin: CursorPosition { x: -500.0, y: 0.0 },
+        width: 400.0,
+        height: 200.0,
+    };
+    let sample = CursorSample::following(
+        CursorPosition { x: 100.0, y: 150.0 },
+        CursorPosition { x: -200.0, y: 30.0 },
+        viewport,
+        MonotonicMillis::new(1),
+    )
+    .expect("real and virtual cursor");
+    let input = ModelInputSnapshot {
+        pointer_x: 0.5,
+        pointer_y: 0.25,
+        ..Default::default()
+    };
+    let read = |renderer: &RuntimeRenderer, id| {
+        renderer
+            .active
+            .as_ref()
+            .unwrap()
+            .model
+            .parameter_value_by_id(id)
+            .unwrap()
+            .unwrap()
+    };
+
+    renderer.update_screen_gaze(Some(viewport), Some(sample), Duration::ZERO);
+    renderer
+        .evaluate(input, Duration::ZERO)
+        .expect("left of cursor");
+    assert!(read(&renderer, "ParamEyeBallX") < 0.0);
+    assert!(read(&renderer, "ParamEyeBallY") < 0.0);
+    let mouse_x = read(&renderer, "ParamMouseX");
+    let mouse_y = read(&renderer, "ParamMouseY");
+    assert!(mouse_x < 0.0 && mouse_y < 0.0);
+
+    let moved = CursorViewport {
+        origin: CursorPosition { x: 200.0, y: 100.0 },
+        ..viewport
+    };
+    let now = Duration::from_millis(16);
+    renderer.update_screen_gaze(Some(moved), Some(sample), now);
+    renderer.evaluate(input, now).expect("right of cursor");
+    assert!(read(&renderer, "ParamEyeBallX") > 0.0);
+    assert!(read(&renderer, "ParamEyeBallY") > 0.0);
+    assert_eq!(read(&renderer, "ParamMouseX"), mouse_x);
+    assert_eq!(read(&renderer, "ParamMouseY"), mouse_y);
+}
 
 #[test]
 fn model_settings_control_pointer_tracking_and_render_mirroring() {

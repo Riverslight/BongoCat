@@ -17,6 +17,9 @@ pub struct ModelPackageIndex {
     pub expressions: Vec<NamedResource>,
     pub motion_groups: Vec<MotionGroup>,
     pub groups: Vec<ModelGroup>,
+    /// Gaze anchor [x, y] in thousandths of the canvas from its top-left corner.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub gaze_origin: Option<[u16; 2]>,
     pub physics: Option<String>,
     pub pose: Option<String>,
     pub user_data: Option<String>,

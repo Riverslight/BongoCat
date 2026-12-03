@@ -151,7 +151,7 @@ impl ProductOverlaySession {
             resize_sender.clone(),
             hud_interaction_sender.clone(),
         );
-        Ok(Self {
+        let session = Self {
             application,
             overlay,
             runtime_client,
@@ -180,7 +180,11 @@ impl ProductOverlaySession {
             idle: IdleHide::default(),
             placement: OverlayPlacementConstraint::default(),
             session_started: Instant::now(),
-        })
+        };
+        session
+            .runtime_client
+            .set_gaze_viewport(session.gaze_viewport());
+        Ok(session)
     }
 
     pub(crate) fn run_for(&mut self, duration: Duration) -> Result<(), OverlayError> {
@@ -210,6 +214,15 @@ impl ProductOverlaySession {
     }
 
     pub(crate) fn tick(&mut self) -> Result<OverlayTickOutcome, OverlayError> {
+        // Any placement correction, resize, or panel replacement in this frame
+        // must be reflected in the viewport even if the pointer did not move.
+        let result = self.tick_overlay();
+        self.runtime_client
+            .set_gaze_viewport(result.as_ref().ok().and_then(|_| self.gaze_viewport()));
+        result
+    }
+
+    fn tick_overlay(&mut self) -> Result<OverlayTickOutcome, OverlayError> {
         let runtime_snapshot = self.runtime_client.snapshot();
         if runtime_snapshot.state == RuntimeState::Stopped {
             return Err(OverlayError::new(
@@ -633,6 +646,16 @@ impl ProductOverlaySession {
         .validate()
     }
 
+    fn gaze_viewport(&self) -> Option<CursorViewport> {
+        if self.input_stopped {
+            return None;
+        }
+        let mtm = MainThreadMarker::new()?;
+        let panel = &self.overlay.panel;
+        let content = panel.contentRectForFrameRect(panel.frame());
+        core_graphics_viewport(content, mtm)
+    }
+
     pub(crate) fn is_visible(&self) -> bool {
         self.overlay.panel.isVisible()
     }
@@ -703,6 +726,7 @@ impl ProductOverlaySession {
             return Ok(());
         }
         self.input_stopped = true;
+        self.runtime_client.set_gaze_viewport(None);
         if let Some(service) = self.input_service.take() {
             self.input_diagnostics = Some(
                 service

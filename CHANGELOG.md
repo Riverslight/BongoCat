@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### ✨ Features
+
+- The cat now looks toward the desktop cursor from its current position, including after being moved to another display.
+
 ## 2.4.1 - 2026-10-28
 
 ### 🎨 Interface

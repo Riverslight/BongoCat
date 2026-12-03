@@ -341,6 +341,11 @@ impl CursorSmoother {
             _ => NormalizedCursorPosition::default(),
         }
     }
+
+    /// The smoothed position in desktop coordinates.
+    pub fn position(&self) -> Option<CursorPosition> {
+        self.current
+    }
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]

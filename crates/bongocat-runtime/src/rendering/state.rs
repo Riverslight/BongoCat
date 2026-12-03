@@ -7,6 +7,8 @@
 //! would describe as glitching.
 
 use super::*;
+use crate::{CursorSample, CursorSmoother};
+use bongocat_render::CanvasInfo;
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) struct RenderMotionUserDataOccurrence {
@@ -23,6 +25,9 @@ pub(crate) struct RuntimeRenderer {
     pub(crate) next_transport_sequence: u64,
     pub(crate) active: Option<ActiveRenderModel>,
     pub(crate) pending: Option<ActiveRenderModel>,
+    pub(super) gaze_sample: Option<CursorSample>,
+    pub(super) gaze_smoother: CursorSmoother,
+    pub(super) screen_gaze: Option<ScreenGaze>,
 }
 
 pub(crate) struct RuntimeRenderBootstrap {
@@ -31,6 +36,8 @@ pub(crate) struct RuntimeRenderBootstrap {
 
 pub(crate) struct ActiveRenderModel {
     pub(crate) model: Live2dModel,
+    pub(super) canvas: CanvasInfo,
+    pub(super) gaze_origin: Option<[u16; 2]>,
     pub(crate) resources: Arc<bongocat_render::RenderResources>,
     pub(crate) model_generation: u64,
     pub(crate) next_frame_number: u64,
