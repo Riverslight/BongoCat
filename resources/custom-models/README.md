@@ -1,0 +1,5 @@
+# 小月饼
+
+在 BongoCat 的模型库中选择「导入模型」，并选中 [小月饼](./小月饼/) 文件夹。当前分支的程序支持从猫咪所在位置看向鼠标。要编辑模型，使用 Cubism Editor 打开 [小月饼.cmo3](./小月饼.cmo3)。
+
+猫咪造型根据用户提供的参考照片原创绘制。桌面、键盘和按键反馈以 [BongoCat 的 Standard 模型](../models/standard/)为基础改绘，保留原项目的 [Apache 2.0 许可](../../LICENSE)。感谢 [Bongo-Cat-Mver](https://github.com/MMmmmoko/Bongo-Cat-Mver) 对原项目的启发。
